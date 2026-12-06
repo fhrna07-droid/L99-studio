@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QPainter, QPixmap
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QSpinBox,
                                QVBoxLayout, QWidget)
 
@@ -9,6 +9,66 @@ from ... import media, nowplaying, spectrum
 from .. import theme
 from ..widgets import Bar, Card, ScreenPreview, hbox, label
 from .base import Page
+
+
+class SourceBox(QComboBox):
+    """Refreshes the list each time it opens, so newly playing apps show up."""
+
+    def __init__(self, refresh):
+        super().__init__()
+        self._refresh = refresh
+
+    def showPopup(self):
+        self._refresh()
+        super().showPopup()
+
+
+def media_icon(kind: str, color: str, size: int = 22) -> QIcon:
+    """Draws the media symbols, so they never depend on emoji fonts."""
+    pm = QPixmap(size * 2, size * 2)          # drawn at 2x for sharp edges on HiDPI
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    c = QColor(color)
+    p.setBrush(c)
+    p.setPen(Qt.PenStyle.NoPen)
+    s = size * 2
+    def tri(x0, x1, y0, y1, right=True):
+        path = QPainterPath()
+        if right:
+            path.moveTo(x0, y0); path.lineTo(x1, (y0 + y1) / 2); path.lineTo(x0, y1)
+        else:
+            path.moveTo(x1, y0); path.lineTo(x0, (y0 + y1) / 2); path.lineTo(x1, y1)
+        path.closeSubpath()
+        p.drawPath(path)
+    if kind == "play":
+        tri(s * 0.34, s * 0.78, s * 0.22, s * 0.78)
+    elif kind == "pause":
+        p.drawRoundedRect(QRectF(s * 0.28, s * 0.22, s * 0.15, s * 0.56), s * 0.03, s * 0.03)
+        p.drawRoundedRect(QRectF(s * 0.57, s * 0.22, s * 0.15, s * 0.56), s * 0.03, s * 0.03)
+    elif kind == "next":
+        tri(s * 0.22, s * 0.62, s * 0.26, s * 0.74)
+        p.drawRect(QRectF(s * 0.64, s * 0.26, s * 0.1, s * 0.48))
+    elif kind == "previous":
+        tri(s * 0.38, s * 0.78, s * 0.26, s * 0.74, right=False)
+        p.drawRect(QRectF(s * 0.26, s * 0.26, s * 0.1, s * 0.48))
+    elif kind in ("vol-down", "vol-up"):
+        body = QPainterPath()                  # speaker
+        body.moveTo(s * 0.16, s * 0.38); body.lineTo(s * 0.3, s * 0.38); body.lineTo(s * 0.48, s * 0.22)
+        body.lineTo(s * 0.48, s * 0.78); body.lineTo(s * 0.3, s * 0.62); body.lineTo(s * 0.16, s * 0.62)
+        body.closeSubpath()
+        p.drawPath(body)
+        pen = QPen(c, s * 0.06)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        waves = (0.12,) if kind == "vol-down" else (0.12, 0.24)
+        for w in waves:
+            r = QRectF(s * (0.5 - w), s * (0.5 - w * 1.6), s * w * 2 + s * 0.12, s * w * 3.2)
+            p.drawArc(r, -50 * 16, 100 * 16)
+    p.end()
+    icon = QIcon(pm)
+    return icon
 
 
 class SpectrumBars(QWidget):
@@ -72,17 +132,26 @@ class MusicPage(Page):
         row.addLayout(info, 1)
         card.lay.addLayout(row)
 
-        def btn(text, action, obj="round"):
-            b = QPushButton(text)
+        self._media_btns: list[tuple[QPushButton, str]] = []
+
+        def btn(kind, action, obj="round", tip=""):
+            b = QPushButton()
             b.setObjectName(obj)
+            b.setToolTip(tip)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setIconSize(QSize(26, 26) if obj == "roundBig" else QSize(20, 20))
             b.clicked.connect(lambda: media.control(action))
+            self._media_btns.append((b, kind))
             return b
 
-        self.play = btn("⏯", "play-pause", "roundBig")
+        self.play = btn("play", "play-pause", "roundBig", "Play / pause")
+        self._play_kind = "play"
         card.lay.addSpacing(6)
-        card.lay.addLayout(hbox(None, btn("🔉", "vol-down"), btn("⏮", "previous"), self.play,
-                                btn("⏭", "next"), btn("🔊", "vol-up"), None, spacing=14))
+        card.lay.addLayout(hbox(None, btn("vol-down", "vol-down", tip="Volume down"),
+                                btn("previous", "previous", tip="Previous"), self.play,
+                                btn("next", "next", tip="Next"), btn("vol-up", "vol-up", tip="Volume up"),
+                                None, spacing=14))
+        self.paint_media_icons()
         self.body.addWidget(card)
 
         if not media.available():
@@ -95,9 +164,9 @@ class MusicPage(Page):
         viz = Card("Visualiser on the keyboard screen")
         viz.lay.addWidget(label(
             "Shows a live audio spectrum on the L99's screen (USB cable). Open the screen's music page "
-            "on the keyboard to see it. Pick what to listen to: a speaker/output captures everything "
-            "you hear, or pick one app.", "hint", wrap=True))
-        self.source = QComboBox()
+            "on the keyboard to see it. \u201cEverything you hear\u201d works for almost everyone; pick an app "
+            "to show only that app's sound. Apps appear in the list while they're playing.", "hint", wrap=True))
+        self.source = SourceBox(self.load_sources)
         self.source.setMinimumWidth(280)
         refresh = QPushButton("Refresh")
         refresh.clicked.connect(self.load_sources)
@@ -169,7 +238,8 @@ class MusicPage(Page):
             "the old picture until you switch to another page and back (or restart the screen).", "hint", wrap=True))
         col.addWidget(label(
             "Every update writes to the screen's memory, which wears out over many writes. Automatic "
-            "updates are therefore spaced out and capped per day.", "hint", wrap=True))
+            "updates are therefore spaced out and capped per day, and skipped while the live "
+            "About-page text above is on (that shows the song without wearing anything).", "hint", wrap=True))
         self.np_send = QPushButton("Show on keyboard now")
         self.np_send.setObjectName("primary")
         self.np_send.clicked.connect(lambda: self.app.send_now_playing(manual=True))
@@ -232,31 +302,44 @@ class MusicPage(Page):
         self.np_preview.set_images([img])
 
     def load_sources(self) -> None:
+        keep = self.source.currentData() or self.app.config["spectrum_source"] or spectrum.DEFAULT
+        self.source.blockSignals(True)
         self.source.clear()
         if not spectrum.available():
-            self.source.addItem("pw-record not found (PipeWire tools)")
+            self.source.addItem("PipeWire tools (pw-record) not found")
             self.source.setEnabled(False)
             self.viz_btn.setEnabled(False)
+            self.source.blockSignals(False)
             return
-        srcs = spectrum.sources()
-        for name, target in srcs:
-            self.source.addItem(name, target)
-        if not srcs:
-            self.source.addItem("No audio outputs found")
-        saved = self.app.config["spectrum_source"]
-        i = self.source.findData(saved)
-        if i >= 0:
-            self.source.setCurrentIndex(i)
+        items = spectrum.choices()
+        section = None
+        model = self.source.model()
+        for c in items:
+            if c["section"] != section:
+                section = c["section"]
+                if section:
+                    self.source.addItem("Apps playing now" if section == "apps" else "Speakers and outputs")
+                    model.item(self.source.count() - 1).setEnabled(False)   # a heading, not a choice
+            indent = "    " if section else ""
+            self.source.addItem(indent + c["label"], c["key"])
+        if keep.startswith("app:") and self.source.findData(keep) < 0:
+            # the saved app isn't playing right now; keep it selectable so the choice isn't lost
+            self.source.addItem(f"    {keep[4:]} (not playing right now)", keep)
+        i = self.source.findData(keep)
+        self.source.setCurrentIndex(i if i >= 0 else max(0, self.source.findData(spectrum.DEFAULT)))
+        self.source.blockSignals(False)
 
     def toggle_viz(self) -> None:
         if self.app.kb.stream_kind == "spectrum":
             self.app.stop_stream(restore=True)
             return
-        target = self.source.currentData()
+        key = self.source.currentData() or spectrum.DEFAULT
+        target, name = spectrum.resolve(key)
         if not target:
-            self.app.toast("Pick an audio output first.", "warn")
+            self.app.toast(f"{name} isn't playing anything right now. Start some sound, or pick "
+                           "\u201cEverything you hear\u201d.", "warn", 6000)
             return
-        self.app.config["spectrum_source"] = target
+        self.app.config["spectrum_source"] = key
         self.app.config.save()
         self.app.start_visualiser(target)
 
@@ -279,6 +362,14 @@ class MusicPage(Page):
                 self.app.toast(cap.error, "bad", 6000)
                 self.app.stop_stream(restore=True)
 
+    def paint_media_icons(self) -> None:
+        """(Re)draw the button icons in the current theme's colours."""
+        for b, kind in self._media_btns:
+            if b is self.play:
+                b.setIcon(media_icon(self._play_kind, "#ffffff", 26))
+            else:
+                b.setIcon(media_icon(kind, theme.P.text, 20))
+
     def on_media(self, m) -> None:
         key = (m or {}).get("title"), (m or {}).get("artist"), (m or {}).get("album")
         if key != self._np_key:
@@ -293,7 +384,10 @@ class MusicPage(Page):
         self.title.setText(m["title"])
         self.artist.setText(m["artist"])
         self.album.setText(" · ".join(x for x in (m["album"], m["player"]) if x))
-        self.play.setText("⏸" if m["status"] == "Playing" else "▶")
+        kind = "pause" if m["status"] == "Playing" else "play"
+        if kind != self._play_kind:
+            self._play_kind = kind
+            self.play.setIcon(media_icon(kind, "#ffffff", 26))
         if m["length_us"]:
             self.bar.set_value(m["position_us"] / m["length_us"] * 100)
             self.time.setText(f"{fmt_time(m['position_us'])} / {fmt_time(m['length_us'])}")

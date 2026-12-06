@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import threading
@@ -13,13 +14,87 @@ import audio_spectrum as A  # noqa: E402
 CHUNK_BYTES = A.CHUNK_SAMPLES * A.SAMPLE_WIDTH
 
 
-def sources() -> list[tuple[str, str]]:
-    """(label, pw-record target) for every speaker/output and playing app."""
+DEFAULT = "default"      # "everything you hear": whatever output is the system default
+
+
+def _pw_dump() -> list:
     try:
-        devs = A.list_pipewire_devices()
-    except OSError:
-        devs = []
-    return [(d.label, d.target) for d in devs if d.kind == "pipewire"]
+        out = subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=5).stdout
+        data = json.loads(out or "[]")
+        return data if isinstance(data, list) else []
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return []
+
+
+def _default_sink_name(dump: list) -> str:
+    for obj in dump:
+        if obj.get("type") != "PipeWire:Interface:Metadata":
+            continue
+        if (obj.get("props") or {}).get("metadata.name") != "default":
+            continue
+        for entry in obj.get("metadata") or []:
+            if entry.get("key") in ("default.audio.sink", "default.configured.audio.sink"):
+                v = entry.get("value")
+                if isinstance(v, str):
+                    try:
+                        v = json.loads(v)
+                    except ValueError:
+                        v = {"name": v}
+                if isinstance(v, dict) and v.get("name"):
+                    return v["name"]
+    return ""
+
+
+def choices() -> list[dict]:
+    """Friendly list for the visualiser. Each entry:
+        {"key": stable id to save, "label": what to show, "section": "", "apps" or "outputs",
+         "target": pw-record target right now}
+    Keys are names, not PipeWire's ever-changing serial numbers, so a saved choice
+    keeps working after a reboot or when an app starts playing again."""
+    dump = _pw_dump()
+    sinks, apps, seen = [], [], set()
+    default_name = _default_sink_name(dump)
+    default_target = ""
+    for node in dump:
+        if node.get("type") != "PipeWire:Interface:Node":
+            continue
+        props = (node.get("info") or {}).get("props") or {}
+        serial = props.get("object.serial")
+        if serial is None:
+            continue
+        cls = props.get("media.class")
+        if cls == "Audio/Sink":
+            name = props.get("node.name") or str(serial)
+            label = props.get("node.description") or props.get("node.nick") or name
+            sinks.append({"key": "sink:" + name, "label": label, "section": "outputs", "target": str(serial)})
+            if name == default_name:
+                default_target = str(serial)
+        elif cls == "Stream/Output/Audio":
+            app = (props.get("application.name") or props.get("node.name") or "").strip()
+            if not app or app.lower() in seen:
+                continue
+            seen.add(app.lower())
+            nice = app if any(ch.isupper() for ch in app) else app.title()   # "spotify" -> "Spotify"
+            apps.append({"key": "app:" + app, "label": nice, "section": "apps", "target": str(serial)})
+    if not default_target and sinks:
+        default_target = sinks[0]["target"]
+    first = [{"key": DEFAULT, "label": "Everything you hear", "section": "", "target": default_target}]
+    return first + sorted(apps, key=lambda c: c["label"].lower()) + sinks
+
+
+def resolve(key: str) -> tuple[str, str]:
+    """(pw-record target, friendly label) for a saved choice; target "" if it isn't available now."""
+    for c in choices():
+        if c["key"] == (key or DEFAULT):
+            return c["target"], c["label"]
+    if (key or "").startswith("app:"):
+        return "", key[4:]
+    return "", key or "Everything you hear"
+
+
+def sources() -> list[tuple[str, str]]:
+    """Older interface: (label, target) pairs."""
+    return [(c["label"], c["target"]) for c in choices() if c["target"]]
 
 
 def available() -> bool:

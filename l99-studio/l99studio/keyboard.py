@@ -290,14 +290,17 @@ class KeyboardService:
                 self._refresh()
                 last_detect = time.monotonic()
             conn = self.conn
-            if self._paused.is_set():
+            paused = self._paused.is_set()      # a screen upload is running
+            if paused and self._jobs.empty():
                 time.sleep(0.2)
                 continue
             if conn.kind == "none" or conn.problem:
                 self._fail_jobs(conn.problem or "The keyboard isn't connected.")
                 time.sleep(0.5)
                 continue
-            stream = self._stream
+            # While the screen uploads, commands like colour changes still go through;
+            # only the continuous live stream waits.
+            stream = None if paused else self._stream
             if stream and not conn.cable:
                 self.on_stream_state(stream.kind, False, CABLE_ONLY)
                 self.set_stream(None)

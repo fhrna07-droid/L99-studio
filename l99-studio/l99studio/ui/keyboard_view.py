@@ -6,7 +6,7 @@ from typing import Callable, Optional
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen, QRadialGradient
-from PySide6.QtWidgets import QColorDialog, QHBoxLayout, QPushButton, QSizePolicy, QWidget
+from PySide6.QtWidgets import QColorDialog, QHBoxLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from .. import lighting as L
 from . import theme
@@ -271,6 +271,14 @@ class KeyboardView(QWidget):
 BLUES = ["#ffffff", "#e6f0ff", "#bcd6ff", "#8ab8ff", "#4aa3ff", "#2f7bff", "#1d5fd1", "#2747d6",
          "#13318f", "#0b1f4d", "#00d1ff", "#000000"]
 
+# The full palette: a rainbow row, then lighter tones, whites and off.
+PALETTE = [
+    "#ff1a1a", "#ff5a00", "#ff9500", "#ffd400", "#b6ff00", "#2ee62e", "#00e6a0", "#00d1ff",
+    "#2f7bff", "#3d3dff", "#8a2be2", "#c000ff", "#ff00c8", "#ff2d6f",
+    "#ff8a8a", "#ffb37a", "#ffe08a", "#d9ff8a", "#9dffa8", "#8affe0", "#8ae9ff",
+    "#a8c8ff", "#c4a8ff", "#ffa8ec", "#ffffff", "#fff1d6", "#ffc27a", "#000000",
+]
+
 
 class ColorButton(QPushButton):
     """A swatch that opens a colour dialog."""
@@ -304,22 +312,31 @@ class ColorButton(QPushButton):
 
 
 class SwatchRow(QWidget):
-    """Quick white/blue palette; emits the chosen colour."""
+    """Quick colour palette (two rows); emits the chosen colour."""
 
     picked = Signal(tuple)
 
-    def __init__(self, colors: list[str] = BLUES):
+    def __init__(self, colors: list[str] = PALETTE, per_row: int = 14):
         super().__init__()
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
-        for hx in colors:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(6)
+        lay = None
+        for n, hx in enumerate(colors):
+            if n % per_row == 0:
+                if lay is not None:
+                    lay.addStretch(1)
+                lay = QHBoxLayout()
+                lay.setContentsMargins(0, 0, 0, 0)
+                lay.setSpacing(6)
+                outer.addLayout(lay)
             b = QPushButton()
             b.setObjectName("swatch")
-            b.setFixedSize(26, 26)
+            b.setFixedSize(24, 24)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setToolTip(hx)
             b.setStyleSheet(f"#swatch {{ background: {hx}; }}")
             b.clicked.connect(lambda _=False, h=hx: self.picked.emit(L.hex_to_rgb(h)))
             lay.addWidget(b)
-        lay.addStretch(1)
+        if lay is not None:
+            lay.addStretch(1)
