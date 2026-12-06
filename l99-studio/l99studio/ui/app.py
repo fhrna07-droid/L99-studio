@@ -248,6 +248,7 @@ class MainWindow(QMainWindow):
                 self.tray.setIcon(make_icon(theme.ACCENT))
             for w in self.qapp.allWidgets():
                 w.update()
+            self.music.paint_media_icons()      # icons are drawn in the theme's text colour
 
     def toast(self, text: str, kind: str = "ok", ms: int = 3500) -> None:
         self._toast.show_message(text, kind, ms)
@@ -289,8 +290,10 @@ class MainWindow(QMainWindow):
             colors = {int(k): L.hex_to_rgb(v) for k, v in self.config["keys"].items()}
             fn = lambda link: link.set_key_colors(colors)  # noqa: E731
         else:
-            fn = lambda link: link.set_effect(int(lit.get("effect", 1)), L.hex_to_rgb(lit.get("color", "#2f7bff")),  # noqa: E731
-                                              int(lit.get("speed", 3)), int(lit.get("brightness", 5)))
+            level, rgb = L.effect_output(int(lit.get("effect", 1)), L.hex_to_rgb(lit.get("color", "#2f7bff")),
+                                         L.effect_percent(lit))
+            fn = lambda link: link.set_effect(int(lit.get("effect", 1)), rgb,  # noqa: E731
+                                              int(lit.get("speed", 3)), level)
         self.run_kb("restore", fn)
 
     def start_live(self, p: dict) -> None:
@@ -300,9 +303,15 @@ class MainWindow(QMainWindow):
         self._stop_capture()
         a, b = L.hex_to_rgb(p["a"]), L.hex_to_rgb(p["b"])
         name, speed, bright = p["effect"], float(p["speed"]), float(p["brightness"])
-        self.kb.set_stream(K.Stream("lighting", K.STREAM_FRAME_SECONDS,
-                                    lambda t: K.build_stream_frame(L.live_frame(name, t, a, b, speed,
-                                                                                brightness=bright))))
+        def frame(t):
+            colors = L.live_frame(name, t, a, b, speed, brightness=bright)
+            # An all-black frame makes the keyboard flash its saved lighting for a moment
+            # (seen at the dark point of "breathe"). Keep the darkest frame just above black.
+            if not any(any(c) for c in colors.values()):
+                colors = {k: (1, 1, 1) for k in colors}
+            return K.build_stream_frame(colors)
+
+        self.kb.set_stream(K.Stream("lighting", K.STREAM_FRAME_SECONDS, frame))
 
     def start_visualiser(self, target: str) -> None:
         if not self.kb.conn.cable:
@@ -373,7 +382,8 @@ class MainWindow(QMainWindow):
 
     def _maybe_send(self) -> None:
         c = self.kb.conn
-        if not self.config["stats_enabled"] or c.kind == "none" or c.problem or self.kb.busy():
+        if (not self.config["stats_enabled"] or c.kind == "none" or c.problem or self.kb.busy()
+                or self.screen_busy):          # the keyboard forwards stats to the screen: not mid-upload
             return
         base = float(self.config["stats_interval_s"]) if c.cable else 600.0  # dongle: clock only
         interval = base * min(2 ** self._send_failures, 12)
@@ -409,6 +419,8 @@ class MainWindow(QMainWindow):
 
         def worker():
             with self.screen_lock:     # never at the same time as a direct stats write
+                self.direct.release()  # close our handle on the port before the uploader opens it
+                time.sleep(0.3)        # let the screen finish anything it was handling
                 r = job()
             self.bridge.upload_done.emit(r.ok, r.output)
 
@@ -445,6 +457,8 @@ class MainWindow(QMainWindow):
     def _np_auto_fire(self) -> None:
         m = self.np_media
         key = self._np_key(m)
+        if self.config["about_np"]:
+            return          # the live About-page text already shows the song; no flash writes needed
         if (not self.config["np_auto"] or key is None or key == self.np_sent_key
                 or m.get("status") != "Playing" or self.screen_busy or not self.kb.conn.screen):
             return

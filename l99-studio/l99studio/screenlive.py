@@ -119,13 +119,10 @@ class ScreenRAM:
             pass
 
     def close(self) -> None:
+        # No restoring of the old port settings here: the port is shared with the picture
+        # uploader, and changing its settings underneath a running upload corrupts it.
         if self.fd is None:
             return
-        try:
-            if self.saved is not None:
-                termios.tcsetattr(self.fd, termios.TCSANOW, self.saved)
-        except termios.error:
-            pass
         os.close(self.fd)
         self.fd = None
 
@@ -232,7 +229,7 @@ class ScreenWriter(threading.Thread):
     paused()     -> True while a picture upload owns the serial port
     """
 
-    TICK = 0.35
+    TICK = 0.5           # scrolling speed: one character every half second
 
     def __init__(self, get_values: Callable[[], dict], get_port: Callable[[], str],
                  paused: Callable[[], bool], on_status: Callable[[bool, str], None],
@@ -292,7 +289,11 @@ class ScreenWriter(threading.Thread):
                 continue
             port = self.get_port()
             if not port or self.paused():
-                self._close()
+                if self.lock.acquire(blocking=False):     # an upload holds the lock while it runs
+                    try:
+                        self._close()
+                    finally:
+                        self.lock.release()
                 self._shown = {}
                 self._status(False, "Waiting for the screen (USB cable)…" if not port else
                              "Paused while a picture uploads")
@@ -344,7 +345,12 @@ class ScreenWriter(threading.Thread):
         for addr, value in todo.items():
             if self._last.get(addr) != value:
                 self.ram.write(addr, value)
-        # Verify once per cycle with one read covering 0x0101..0x0108.
+        # Verify with one read covering 0x0101..0x0108: when something was written, and
+        # otherwise every 5th cycle (catches the keyboard overwriting a slot) - keeps traffic low.
+        self._verify_n = getattr(self, "_verify_n", 0) + 1
+        wrote = any(self._last.get(a) != v for a, v in todo.items())
+        if not wrote and self._verify_n % 5:
+            return
         got = self.ram.read(0x0101, 8)
         if got is None:
             raise OSError("no reply")
@@ -390,6 +396,12 @@ class ScreenWriter(threading.Thread):
         check = self.ram.read(ADDR_MODEL, 4)
         if check is None:
             raise OSError("no reply")
+        self._shown = {}
+
+    def release(self) -> None:
+        """Let go of the serial port right now. Call with `lock` held (the upload does),
+        so the uploader is the only program with the port open."""
+        self._close()
         self._shown = {}
 
     def shutdown(self) -> None:

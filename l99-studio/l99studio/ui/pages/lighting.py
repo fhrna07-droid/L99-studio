@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFormLayout, QGridLayout,
-                               QInputDialog, QMessageBox, QPushButton, QSlider, QVBoxLayout, QWidget)
+                               QInputDialog, QLabel, QMessageBox, QPushButton, QSlider, QVBoxLayout, QWidget)
 
 from ... import lighting as L
 from ..keyboard_view import ColorButton, KeyboardView, SwatchRow
@@ -22,6 +24,48 @@ def slider(lo: int, hi: int, value: int) -> QSlider:
     s.setValue(value)
     s.setPageStep(1)
     return s
+
+
+def with_value(s: QSlider, fmt) -> QWidget:
+    """The slider plus a small readout of its value, e.g. "1.5×" or "Level 3 of 5"."""
+    out = QLabel(fmt(s.value()))
+    out.setObjectName("muted")
+    out.setMinimumWidth(78)
+    s.valueChanged.connect(lambda v: out.setText(fmt(v)))
+    return hbox(s, out)
+
+
+# Live-effect sliders move in clear stops. Speed is spaced evenly on a log scale, so the
+# slow end gets as many stops as the fast end; 1x sits in the middle.
+SPEED_STOPS = [0.05, 0.08, 0.12, 0.18, 0.25, 0.35, 0.5, 0.65, 0.8, 1.0,
+               1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0, 6.5, 8.0]
+BRIGHT_STOPS = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100]
+SPEED_MIN, SPEED_MAX = SPEED_STOPS[0], SPEED_STOPS[-1]
+
+
+def _nearest(stops: list, value: float) -> int:
+    return min(range(len(stops)), key=lambda i: abs(math.log(stops[i]) - math.log(max(1e-3, float(value)))))
+
+
+def speed_to_pos(speed: float) -> int:
+    return _nearest(SPEED_STOPS, speed)
+
+
+def pos_to_speed(pos: int) -> float:
+    return SPEED_STOPS[max(0, min(len(SPEED_STOPS) - 1, int(pos)))]
+
+
+def speed_text(pos: int) -> str:
+    v = pos_to_speed(pos)
+    return f"{v:.2f}×" if v < 1 else f"{v:g}×"
+
+
+def bright_to_pos(fraction: float) -> int:
+    return _nearest(BRIGHT_STOPS, float(fraction) * 100)
+
+
+def pos_to_bright(pos: int) -> int:
+    return BRIGHT_STOPS[max(0, min(len(BRIGHT_STOPS) - 1, int(pos)))]
 
 
 class LightingPage(Page):
@@ -96,13 +140,21 @@ class LightingPage(Page):
         sw = SwatchRow()
         sw.picked.connect(lambda c: (self.e_color.set_color(c), self.preview_effect()))
         self.e_speed = slider(1, 5, int(lit.get("speed", 3)))
-        self.e_bright = slider(1, 5, int(lit.get("brightness", 5)))
+        self.e_bright = slider(0, len(BRIGHT_STOPS) - 1, bright_to_pos(L.effect_percent(lit) / 100))
         self.e_speed.valueChanged.connect(lambda _: self.preview_effect())
         self.e_bright.valueChanged.connect(lambda _: self.preview_effect())
         f.addRow("Colour", hbox(self.e_color, sw))
-        f.addRow("Speed", self.e_speed)
-        f.addRow("Brightness", self.e_bright)
+        for s_ in (self.e_speed, self.e_bright):
+            s_.setTickPosition(QSlider.TickPosition.TicksBelow)
+            s_.setTickInterval(1)
+        f.addRow("Speed", with_value(self.e_speed, lambda v: f"Level {v} of 5"))
+        f.addRow("Brightness", with_value(self.e_bright, self._bright_text))
+        self.effect_group.idClicked.connect(lambda _: self.e_bright.valueChanged.emit(self.e_bright.value()))
         opts.lay.addLayout(f)
+        opts.lay.addWidget(label("The keyboard's firmware has 5 speeds. Brightness has fine steps for "
+                                 "effects that use your colour (the colour itself is dimmed); effects with "
+                                 "their own colours, like Spectrum, use the nearest of 5 levels. For much "
+                                 "slower or faster lighting, use Live effects.", "hint", wrap=True))
         apply = QPushButton("Apply to keyboard")
         apply.setObjectName("primary")
         apply.clicked.connect(self.apply_effect)
@@ -111,18 +163,27 @@ class LightingPage(Page):
         lay.addWidget(opts)
         return w
 
+    def _bright_text(self, pos: int) -> str:
+        pct = pos_to_bright(pos)
+        eid = self.effect_group.checkedId() if hasattr(self, "effect_group") else 1
+        if L.effect_has_fine_brightness(eid):
+            return f"{pct}%"
+        return f"{pct}% (level {L.effect_output(eid, (0, 0, 0), pct)[0]})"
+
     def effect_params(self) -> dict:
-        return {"mode": "effect", "effect": self.effect_group.checkedId(),
-                "color": L.rgb_to_hex(self.e_color.color), "speed": self.e_speed.value(),
-                "brightness": self.e_bright.value()}
+        eid = self.effect_group.checkedId()
+        pct = pos_to_bright(self.e_bright.value())
+        level, _ = L.effect_output(eid, self.e_color.color, pct)
+        return {"mode": "effect", "effect": eid, "color": L.rgb_to_hex(self.e_color.color),
+                "speed": self.e_speed.value(), "brightness": level, "dim": pct}
 
     def preview_effect(self) -> None:
         if self.mode.index() != 0:
             return
         p = self.effect_params()
         kind = PREVIEW.get(p["effect"], "wave")
-        c = self.e_color.color
-        bright = p["brightness"] / 5
+        level, c = L.effect_output(p["effect"], self.e_color.color, p["dim"])
+        bright = level / 5
         speed = 0.4 + p["speed"] * 0.35
         if kind == "off":
             self.kbd.set_animator(None)
@@ -145,8 +206,8 @@ class LightingPage(Page):
             else:
                 self.app.toast(res, "bad", 6000)
 
-        self.app.run_kb("effect", lambda link: link.set_effect(p["effect"], L.hex_to_rgb(p["color"]),
-                                                                p["speed"], p["brightness"]), done)
+        level, rgb = L.effect_output(p["effect"], L.hex_to_rgb(p["color"]), p["dim"])
+        self.app.run_kb("effect", lambda link: link.set_effect(p["effect"], rgb, p["speed"], level), done)
 
     # ================================================================ per-key
     def _perkey_panel(self) -> QWidget:
@@ -322,15 +383,18 @@ class LightingPage(Page):
         f.setSpacing(12)
         self.l_a = ColorButton(L.hex_to_rgb(lv.get("a", "#2f7bff")))
         self.l_b = ColorButton(L.hex_to_rgb(lv.get("b", "#ffffff")))
-        self.l_speed = slider(2, 30, int(float(lv.get("speed", 1.0)) * 10))
-        self.l_bright = slider(10, 100, int(float(lv.get("brightness", 1.0)) * 100))
+        self.l_speed = slider(0, len(SPEED_STOPS) - 1, speed_to_pos(lv.get("speed", 1.0)))
+        self.l_bright = slider(0, len(BRIGHT_STOPS) - 1, bright_to_pos(lv.get("brightness", 1.0)))
+        for s_ in (self.l_speed, self.l_bright):
+            s_.setTickPosition(QSlider.TickPosition.TicksBelow)
+            s_.setTickInterval(1)
         for wdg in (self.l_a, self.l_b):
             wdg.changed.connect(lambda _: self.preview_live())
         for s in (self.l_speed, self.l_bright):
             s.valueChanged.connect(lambda _: self.preview_live())
         f.addRow("Colours", hbox(self.l_a, self.l_b, None))
-        f.addRow("Speed", self.l_speed)
-        f.addRow("Brightness", self.l_bright)
+        f.addRow("Speed", with_value(self.l_speed, speed_text))
+        f.addRow("Brightness", with_value(self.l_bright, lambda v: f"{pos_to_bright(v)}%"))
         opts.lay.addLayout(f)
         self.l_auto = QCheckBox("Start this effect when L99 Studio opens")
         self.l_auto.setChecked(bool(lv.get("autostart")))
@@ -348,8 +412,8 @@ class LightingPage(Page):
     def live_params(self) -> dict:
         b = self.live_group.checkedButton()
         return {"effect": b.property("key") if b else "wave", "a": L.rgb_to_hex(self.l_a.color),
-                "b": L.rgb_to_hex(self.l_b.color), "speed": self.l_speed.value() / 10,
-                "brightness": self.l_bright.value() / 100, "autostart": self.l_auto.isChecked()}
+                "b": L.rgb_to_hex(self.l_b.color), "speed": pos_to_speed(self.l_speed.value()),
+                "brightness": pos_to_bright(self.l_bright.value()) / 100, "autostart": self.l_auto.isChecked()}
 
     def save_live(self) -> None:
         self.app.config["live"] = self.live_params()
@@ -412,8 +476,9 @@ def current_preview(app):
     if lit.get("mode") == "perkey":
         return None, {int(k): L.hex_to_rgb(v) for k, v in cfg["keys"].items()}
     kind = PREVIEW.get(int(lit.get("effect", 1)), "wave")
-    c = L.hex_to_rgb(lit.get("color", "#2f7bff"))
-    bright = int(lit.get("brightness", 5)) / 5
+    level, c = L.effect_output(int(lit.get("effect", 1)), L.hex_to_rgb(lit.get("color", "#2f7bff")),
+                               L.effect_percent(lit))
+    bright = level / 5
     speed = 0.4 + int(lit.get("speed", 3)) * 0.35
     if kind == "off":
         return None, {}

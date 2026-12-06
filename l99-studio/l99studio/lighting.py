@@ -98,6 +98,35 @@ BUILTIN_EFFECTS = [
 ]
 
 
+EFFECT_BY_ID = {e.id: e for e in BUILTIN_EFFECTS}
+
+
+def effect_percent(lit: dict) -> int:
+    """Brightness of a saved built-in effect, 1..100 %. Older settings only had level 1..5."""
+    if "dim" in lit:
+        return max(1, min(100, int(lit["dim"])))
+    return max(1, min(5, int(lit.get("brightness", 5)))) * 20
+
+
+def effect_output(effect_id: int, color: Rgb, percent: int) -> tuple[int, Rgb]:
+    """What to send the keyboard for a built-in effect at `percent` brightness:
+    (firmware level 1..5, colour). The firmware only has 5 brightness levels, so effects
+    that use your colour run at full level with the colour itself dimmed, which gives
+    fine steps. Effects with their own colours (rainbow etc.) get the nearest level."""
+    pct = max(1, min(100, int(percent)))
+    e = EFFECT_BY_ID.get(int(effect_id))
+    if e is None or e.uses_color:
+        f = pct / 100
+        dimmed = tuple(max(1, round(v * f)) if v else 0 for v in color)
+        return 5, dimmed
+    return max(1, min(5, -(-pct // 20))), tuple(color)
+
+
+def effect_has_fine_brightness(effect_id: int) -> bool:
+    e = EFFECT_BY_ID.get(int(effect_id))
+    return e is None or e.uses_color
+
+
 # ------------------------------------------------------- live (PC-driven) effects
 def _scale(c: Rgb, f: float) -> Rgb:
     f = max(0.0, min(1.0, f))
