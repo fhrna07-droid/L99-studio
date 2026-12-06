@@ -1,0 +1,5 @@
+PySide6>=6.5
+pillow>=10
+numpy>=1.24
+psutil>=5.9
+evdev-binary>=1.9   # prebuilt python-evdev, so no compiler is needed (Bazzite has none)

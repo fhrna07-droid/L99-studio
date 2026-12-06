@@ -1,0 +1,847 @@
+{
+ "width": 733,
+ "height": 231,
+ "note": "Key positions of the AULA L99 (84 lighting zones); id = protocol key id.",
+ "keys": [
+  {
+   "id": 1,
+   "name": "Esc",
+   "label": "Esc",
+   "x": 0,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 2,
+   "name": "F1",
+   "label": "F1",
+   "x": 65,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 3,
+   "name": "F2",
+   "label": "F2",
+   "x": 103,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 4,
+   "name": "F3",
+   "label": "F3",
+   "x": 142,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 5,
+   "name": "F4",
+   "label": "F4",
+   "x": 180,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 6,
+   "name": "F5",
+   "label": "F5",
+   "x": 236,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 7,
+   "name": "F6",
+   "label": "F6",
+   "x": 274,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 8,
+   "name": "F7",
+   "label": "F7",
+   "x": 313,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 9,
+   "name": "F8",
+   "label": "F8",
+   "x": 351,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 10,
+   "name": "F9",
+   "label": "F9",
+   "x": 408,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 11,
+   "name": "F10",
+   "label": "F10",
+   "x": 446,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 12,
+   "name": "F11",
+   "label": "F11",
+   "x": 484,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 13,
+   "name": "F12",
+   "label": "F12",
+   "x": 523,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "function"
+  },
+  {
+   "id": 119,
+   "name": "Del",
+   "label": "Del",
+   "x": 573,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 112,
+   "name": "PRINT",
+   "label": "PrtSc",
+   "x": 623,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 113,
+   "name": "SCROOL",
+   "label": "ScrLk",
+   "x": 663,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 115,
+   "name": "pause",
+   "label": "Pause",
+   "x": 703,
+   "y": 0,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 19,
+   "name": "~`",
+   "label": "`",
+   "x": 0,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 20,
+   "name": "!1",
+   "label": "1",
+   "x": 37,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 21,
+   "name": "@2",
+   "label": "2",
+   "x": 75,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 22,
+   "name": "#3",
+   "label": "3",
+   "x": 113,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 23,
+   "name": "$4",
+   "label": "4",
+   "x": 152,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 24,
+   "name": "%5",
+   "label": "5",
+   "x": 190,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 25,
+   "name": "^6",
+   "label": "6",
+   "x": 229,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 26,
+   "name": "&7",
+   "label": "7",
+   "x": 267,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 27,
+   "name": "*8",
+   "label": "8",
+   "x": 305,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 28,
+   "name": "(9",
+   "label": "9",
+   "x": 343,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 29,
+   "name": ")0",
+   "label": "0",
+   "x": 382,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "numbers"
+  },
+  {
+   "id": 30,
+   "name": "_-",
+   "label": "-",
+   "x": 420,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 31,
+   "name": "+=",
+   "label": "=",
+   "x": 458,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 103,
+   "name": "Backspace",
+   "label": "\u232b Back",
+   "x": 497,
+   "y": 49,
+   "w": 67,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 117,
+   "name": "Home",
+   "label": "Home",
+   "x": 573,
+   "y": 49,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 37,
+   "name": "Tab",
+   "label": "Tab",
+   "x": 0,
+   "y": 87,
+   "w": 49,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 38,
+   "name": "Q",
+   "label": "Q",
+   "x": 57,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 39,
+   "name": "W",
+   "label": "W",
+   "x": 95,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "wasd"
+  },
+  {
+   "id": 40,
+   "name": "E",
+   "label": "E",
+   "x": 133,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 41,
+   "name": "R",
+   "label": "R",
+   "x": 171,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 42,
+   "name": "T",
+   "label": "T",
+   "x": 209,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 43,
+   "name": "Y",
+   "label": "Y",
+   "x": 247,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 44,
+   "name": "U",
+   "label": "U",
+   "x": 286,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 45,
+   "name": "I",
+   "label": "I",
+   "x": 324,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 46,
+   "name": "O",
+   "label": "O",
+   "x": 362,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 47,
+   "name": "P",
+   "label": "P",
+   "x": 400,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 48,
+   "name": "{[",
+   "label": "[",
+   "x": 439,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 49,
+   "name": "}}",
+   "label": "]",
+   "x": 477,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 67,
+   "name": "|\\",
+   "label": "\\",
+   "x": 515,
+   "y": 87,
+   "w": 49,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 118,
+   "name": "PgUp",
+   "label": "PgUp",
+   "x": 573,
+   "y": 87,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 55,
+   "name": "CapsLock",
+   "label": "Caps",
+   "x": 0,
+   "y": 123,
+   "w": 58,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 56,
+   "name": "A",
+   "label": "A",
+   "x": 66,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "wasd"
+  },
+  {
+   "id": 57,
+   "name": "S",
+   "label": "S",
+   "x": 104,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "wasd"
+  },
+  {
+   "id": 58,
+   "name": "D",
+   "label": "D",
+   "x": 143,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "wasd"
+  },
+  {
+   "id": 59,
+   "name": "F",
+   "label": "F",
+   "x": 181,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 60,
+   "name": "G",
+   "label": "G",
+   "x": 219,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 61,
+   "name": "H",
+   "label": "H",
+   "x": 257,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 62,
+   "name": "J",
+   "label": "J",
+   "x": 295,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 63,
+   "name": "K",
+   "label": "K",
+   "x": 334,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 64,
+   "name": "L",
+   "label": "L",
+   "x": 372,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 65,
+   "name": ":;",
+   "label": ";",
+   "x": 410,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 66,
+   "name": "\"'",
+   "label": "'",
+   "x": 448,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 85,
+   "name": "Enter",
+   "label": "Enter \u23ce",
+   "x": 487,
+   "y": 123,
+   "w": 77,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 121,
+   "name": "PgDn",
+   "label": "PgDn",
+   "x": 573,
+   "y": 123,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 73,
+   "name": "Shift_L",
+   "label": "Shift",
+   "x": 0,
+   "y": 162,
+   "w": 77,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 74,
+   "name": "Z",
+   "label": "Z",
+   "x": 85,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 75,
+   "name": "X",
+   "label": "X",
+   "x": 124,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 76,
+   "name": "C",
+   "label": "C",
+   "x": 162,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 77,
+   "name": "V",
+   "label": "V",
+   "x": 200,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 78,
+   "name": "B",
+   "label": "B",
+   "x": 238,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 79,
+   "name": "N",
+   "label": "N",
+   "x": 276,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 80,
+   "name": "M",
+   "label": "M",
+   "x": 314,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "letters"
+  },
+  {
+   "id": 81,
+   "name": ",<",
+   "label": ",",
+   "x": 353,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 82,
+   "name": ".>",
+   "label": ".",
+   "x": 391,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 83,
+   "name": "/?",
+   "label": "/",
+   "x": 429,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "symbols"
+  },
+  {
+   "id": 84,
+   "name": "Shift_R",
+   "label": "Shift",
+   "x": 467,
+   "y": 162,
+   "w": 59,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 101,
+   "name": "\u2191",
+   "label": "\u2191",
+   "x": 534,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "arrows"
+  },
+  {
+   "id": 120,
+   "name": "End",
+   "label": "End",
+   "x": 573,
+   "y": 162,
+   "w": 30,
+   "h": 30,
+   "group": "nav"
+  },
+  {
+   "id": 91,
+   "name": "Ctrl_L",
+   "label": "Ctrl",
+   "x": 0,
+   "y": 201,
+   "w": 39,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 92,
+   "name": "Win_L",
+   "label": "Super",
+   "x": 48,
+   "y": 201,
+   "w": 39,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 93,
+   "name": "Alt_L",
+   "label": "Alt",
+   "x": 95,
+   "y": 201,
+   "w": 39,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 94,
+   "name": "Space",
+   "label": "",
+   "x": 143,
+   "y": 201,
+   "w": 230,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 96,
+   "name": "Fn",
+   "label": "Fn",
+   "x": 382,
+   "y": 201,
+   "w": 39,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 98,
+   "name": "Ctrl_R",
+   "label": "Ctrl",
+   "x": 430,
+   "y": 201,
+   "w": 39,
+   "h": 30,
+   "group": "modifiers"
+  },
+  {
+   "id": 99,
+   "name": "\u2190",
+   "label": "\u2190",
+   "x": 496,
+   "y": 201,
+   "w": 30,
+   "h": 30,
+   "group": "arrows"
+  },
+  {
+   "id": 100,
+   "name": "\u2193",
+   "label": "\u2193",
+   "x": 534,
+   "y": 201,
+   "w": 30,
+   "h": 30,
+   "group": "arrows"
+  },
+  {
+   "id": 102,
+   "name": "\u2192",
+   "label": "\u2192",
+   "x": 572,
+   "y": 201,
+   "w": 30,
+   "h": 30,
+   "group": "arrows"
+  }
+ ]
+}
